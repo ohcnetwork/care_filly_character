@@ -19,6 +19,11 @@ export const CAMERA_POSITION: readonly [number, number, number] = [
 ];
 /** A long lens keeps the illustration's compact, nearly orthographic proportions. */
 export const CAMERA_FOV = 5.08;
+/** Wider, slightly raised framing that leaves room for the Santa hat's tip. */
+export const SANTA_HAT_CAMERA = Object.freeze({
+  fov: 5.8,
+  target: [0, 0.2, 0] as const,
+});
 /** Brightness of the procedural RoomEnvironment reflections. */
 export const ENVIRONMENT_INTENSITY = 0.42;
 
@@ -43,6 +48,8 @@ export interface FillyScenePropsInternal {
   freeze?: FillyFreeze;
   /** Called once the first frame with the character has been rendered. */
   onReady?: () => void;
+  /** Seasonal headwear (see FillyModelOptions.hat). */
+  hat?: "santa";
 }
 
 const TARGET = new THREE.Vector3(...CAMERA_TARGET);
@@ -67,7 +74,7 @@ function useRoomEnvironment(): void {
 }
 
 /** Points the camera at {@link CAMERA_TARGET} and applies renderer colour settings. */
-function useCameraAndRenderer(): void {
+function useCameraAndRenderer(hat: "santa" | undefined): void {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
   const invalidate = useThree((s) => s.invalidate);
@@ -77,10 +84,14 @@ function useCameraAndRenderer(): void {
     gl.toneMapping = THREE.NeutralToneMapping;
     gl.toneMappingExposure = 1;
     gl.outputColorSpace = THREE.SRGBColorSpace;
-    camera.lookAt(TARGET);
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.fov = hat ? SANTA_HAT_CAMERA.fov : CAMERA_FOV;
+    }
+    if (hat) camera.lookAt(...SANTA_HAT_CAMERA.target);
+    else camera.lookAt(TARGET);
     camera.updateProjectionMatrix();
     invalidate();
-  }, [gl, camera, invalidate]);
+  }, [gl, camera, invalidate, hat]);
 }
 
 /**
@@ -95,6 +106,7 @@ export function FillyScene({
   reducedMotion = false,
   freeze,
   onReady,
+  hat,
 }: FillyScenePropsInternal) {
   const scene = useThree((s) => s.scene);
   const invalidate = useThree((s) => s.invalidate);
@@ -112,11 +124,11 @@ export function FillyScene({
   }, [backflipTrigger]);
 
   useRoomEnvironment();
-  useCameraAndRenderer();
+  useCameraAndRenderer(hat);
 
   // Model lifecycle.
   useEffect(() => {
-    const model = new FillyModel();
+    const model = new FillyModel({ hat });
     model.applyPose(animator.pose, animator.time);
     scene.add(model);
     modelRef.current = model;
@@ -126,7 +138,7 @@ export function FillyScene({
       scene.remove(model);
       model.dispose();
     };
-  }, [scene, animator, invalidate]);
+  }, [scene, animator, invalidate, hat]);
 
   // Deterministic freeze frame: reset → (blink) → stepTo → request one render.
   const freezeAt = freeze?.at;

@@ -8,9 +8,10 @@ export interface FrameModeProps {
   size: number;
   audioLevel: number | null;
   blink: boolean;
+  hat?: "santa";
 }
 
-export function FrameMode({ state, t, size, audioLevel, blink }: FrameModeProps) {
+export function FrameMode({ state, t, size, audioLevel, blink, hat }: FrameModeProps) {
   return (
     <div className="frame">
       <FillyCharacter
@@ -22,6 +23,7 @@ export function FrameMode({ state, t, size, audioLevel, blink }: FrameModeProps)
         followPointer={false}
         interactive={false}
         dpr={[1, 2]}
+        hat={hat}
       />
     </div>
   );

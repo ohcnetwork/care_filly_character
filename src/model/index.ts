@@ -17,6 +17,8 @@ export type { MouthParams, MouthShape } from "./mouthShape";
 export { drawMouth, MouthDecal, buildEye, applyEyePose, EYE } from "./face";
 export type { EyeRig } from "./face";
 export { FillyDecorations } from "./decorations";
+export { buildSantaHat } from "./santaHat";
+export type { SantaHat } from "./santaHat";
 export { placeSurfaceFrame, buildEar, applyEarPose, buildArm, applyArmPose } from "./limbs";
 export type { EarRig, ArmRig } from "./limbs";
 export { ContactShadow, SHADOW } from "./shadow";

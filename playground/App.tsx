@@ -36,6 +36,7 @@ export function App() {
         size={num(params.get("size"), 360)}
         audioLevel={audio === null ? null : num(audio, 0)}
         blink={blink}
+        hat={params.get("hat") === "santa" ? "santa" : undefined}
       />
     );
   }
