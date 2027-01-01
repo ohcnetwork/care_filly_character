@@ -41,7 +41,7 @@ export function InteractiveMode() {
   return (
     <main className="pg">
       <header className="studio-header">
-        <a className="studio-brand" href="./" aria-label="Filly character studio home">
+        <a className="studio-brand" href="?" aria-label="Filly character studio home">
           <span className="care-wordmark">CARE</span>
           <span className="brand-divider" />
           <span>Filly</span>

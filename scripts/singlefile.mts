@@ -29,6 +29,7 @@ const safeCss = css.map(read).join("\n");
 
 const page = [
   "<title>Filly Playground</title>",
+  '<meta charset="utf-8" />',
   '<meta name="viewport" content="width=device-width, initial-scale=1" />',
   `<style>\n${safeCss}\n</style>`,
   '<div id="root"></div>',
