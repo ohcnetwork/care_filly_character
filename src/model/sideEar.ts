@@ -8,8 +8,8 @@ const BOTTOM_Y = 0.06;
 const TOP_Y = 0.48;
 const CENTER_Y = (BOTTOM_Y + TOP_Y) / 2;
 const INNER_RADIUS = 0.065;
-const OUTER_TOP_RADIUS = 0.075;
-const OUTER_BOTTOM_RADIUS = 0.075;
+const OUTER_TOP_RADIUS = 0.12;
+const OUTER_BOTTOM_RADIUS = 0.12;
 
 export const SIDE_EAR = Object.freeze({
   innerX: INNER_X,

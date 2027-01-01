@@ -281,6 +281,44 @@ describe("FillyAnimator — pointer & hints", () => {
     expect(pressed.pose.bodyScaleX - base.pose.bodyScaleX).toBeCloseTo(0.04, 1);
   });
 
+  it("waves once per idle pointer entry and yields to the next state", () => {
+    const a = new FillyAnimator({ autoBlink: false });
+    a.setInteractionHint("hover");
+    expect(advance(a, 0.45).armL).toBeGreaterThan(1.4);
+    expect(a.pose.mouthOpen).toBeGreaterThan(0.3);
+    a.setInteractionHint("hover");
+    expect(advance(a, 1.4).armL).toBeCloseTo(STATE_TARGETS.idle.armL, 2);
+    a.setInteractionHint("none");
+    a.setInteractionHint("hover");
+    expect(advance(a, 0.45).armL).toBeGreaterThan(1.4);
+    a.setState("listening");
+    expect(advance(a, 0.8).armL).toBeCloseTo(STATE_TARGETS.listening.armL, 2);
+    expect(a.pose.mouthOpen).toBeCloseTo(0, 2);
+  });
+
+  it("leans in and smiles on idle hover, then settles back without affecting speech", () => {
+    const a = new FillyAnimator({ autoBlink: false });
+    const idle = STATE_TARGETS.idle;
+    a.setInteractionHint("hover");
+    const curious = advance(a, 0.6);
+    expect(curious.bodyRoll).toBeLessThan(idle.bodyRoll);
+    expect(curious.eyeScale).toBeGreaterThan(idle.eyeScale);
+    expect(curious.mouthWide).toBeGreaterThan(idle.mouthWide);
+
+    a.setInteractionHint("none");
+    const relaxed = advance(a, 0.8);
+    expect(relaxed.bodyRoll).toBeCloseTo(idle.bodyRoll, 3);
+    expect(relaxed.eyeScale).toBeCloseTo(idle.eyeScale, 3);
+    expect(relaxed.mouthWide).toBeCloseTo(idle.mouthWide, 3);
+
+    a.setState("talking");
+    a.setInteractionHint("hover");
+    a.setAudioLevel(1);
+    const talking = advance(a, 1);
+    expect(talking.eyeScale).toBeCloseTo(STATE_TARGETS.talking.eyeScale, 3);
+    expect(talking.mouthSmile).toBeCloseTo(STATE_TARGETS.talking.mouthSmile, 3);
+  });
+
   it("setAudioLevel sanitises input", () => {
     const a = new FillyAnimator({ seed: 1, autoBlink: false, initialState: "talking" });
     a.setAudioLevel(7);

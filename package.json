@@ -1,7 +1,7 @@
 {
   "name": "@ohcnetwork/care-filly-character",
   "version": "0.1.0",
-  "description": "Filly — the CARE mascot as a real-time 3D web character (three.js + react-three-fiber). Idle, blink, listening, talking, happy, thinking, surprised, sleepy.",
+  "description": "Filly — the CARE mascot as modular SVG illustrations and a real-time 3D character for React and three.js.",
   "type": "module",
   "license": "MIT",
   "sideEffects": false,
@@ -34,6 +34,7 @@
     "build:all": "npm run clean && npm run build && npm run export:glb",
     "prepublishOnly": "npm run build:all",
     "check": "npm run typecheck && npm run lint && npm run test",
+    "build:art": "npm run build:demo && tsx scripts/illustrations.mts",
     "build:demo": "npm run build:playground && tsx scripts/singlefile.mts"
   },
   "peerDependencies": {
@@ -47,6 +48,8 @@
     "three-mesh-bvh": "^0.9.14"
   },
   "devDependencies": {
+    "@fontsource-variable/fraunces": "^6.0.4",
+    "@fontsource-variable/nunito": "^6.0.2",
     "@phosphor-icons/react": "^2.1.10",
     "@react-three/fiber": "^9.7.0",
     "@types/node": "^22.14.0",

@@ -184,9 +184,9 @@ export const FillyCharacter = forwardRef<
   const hint = useCallback(
     (h: "none" | "hover" | "pressed") => {
       if (interactive && !frozen && !orbitControls)
-        animator.setInteractionHint(h);
+        animator.setInteractionHint(reducedMotion && h === "hover" ? "none" : h);
     },
-    [animator, interactive, frozen, orbitControls],
+    [animator, interactive, frozen, orbitControls, reducedMotion],
   );
   const handleEnter = useCallback(() => hint("hover"), [hint]);
   const handleLeave = useCallback(() => hint("none"), [hint]);

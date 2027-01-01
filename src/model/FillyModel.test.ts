@@ -127,9 +127,16 @@ describe("FillyModel", () => {
     model.applyPose(createPose({ eyeLookX: 1, eyeLookY: -1 }), 0);
     const ball = eyeL.getObjectByName("ball")!;
     const hl = eyeL.getObjectByName("highlightBig")!;
-    // Gaze rotates the textured ball (look right → positive yaw); highlights stay put.
+    const lower = eyeL.getObjectByName("highlightLower")!;
+    // Both glints live under the lid, so neither can linger through a blink.
+    expect(lower.parent).toBe(lidL);
+    expect(lower.visible).toBe(true);
+    expect(lower.position.y).toBeLessThan(0);
+    const glintPosition = lower.position.clone();
     expect(ball.rotation.y).toBeGreaterThan(0);
     expect(hl.position.x).toBeCloseTo(-0.041);
+    model.applyPose(createPose({ eyeLookX: -1, eyeLookY: 1 }), 0);
+    expect(lower.position.equals(glintPosition)).toBe(true);
 
     // Decorations toggle visibility with their master opacity.
     expect(model.parts.decorations.getObjectByName("zzz")!.visible).toBe(false);
@@ -151,6 +158,24 @@ describe("FillyModel", () => {
     expect(handWorld.z).toBeGreaterThan(0.7);
     expect(handWorld.y).toBeLessThan(-0.2);
     model.dispose();
+  });
+
+  it("looks up towards the thought bubble without moving the eye rims", () => {
+    const model = new FillyModel();
+    try {
+      const eye = model.parts.eyeL;
+      const rim = eye.getObjectByName("eyeOutline")!;
+      const pupil = eye.getObjectByName("ball")!;
+      model.applyPose(DEFAULT_POSE);
+      const rest = pupil.position.clone();
+      const anchor = rim.position.clone();
+      model.applyPose(createPose({ eyeLookX: 0.7, eyeLookY: 0.8, eyeWhite: 0.3 }));
+      expect(pupil.position.x).toBeGreaterThan(rest.x);
+      expect(pupil.position.y).toBeGreaterThan(rest.y);
+      expect(rim.position).toEqual(anchor);
+    } finally {
+      model.dispose();
+    }
   });
 
   it("does not mutate the input pose", () => {

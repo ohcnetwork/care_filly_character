@@ -6,8 +6,8 @@ export const CROWN = Object.freeze({
   halfWidth: 0.20,
   baseY: 0.55,
   seamRise: 0.10,
-  topY: 1.07,
-  topRadius: 0.095,
+  topY: 1.045,
+  topRadius: 0.135,
 });
 
 function smooth01(start: number, end: number, value: number): number {
@@ -99,7 +99,7 @@ export function buildCrownHornGeometry(
       const profile = boundary ? 0 : Math.sqrt(across * 4 * v * (1 - v));
       const seamZ = crownSurfaceZ(x, y) + 0.004;
       const u = localX / (2 * CROWN.halfWidth) + 0.5;
-      front[i][j] = addVertex(x, y, seamZ + 0.06 * profile, u, v);
+      front[i][j] = addVertex(x, y, seamZ + 0.085 * profile, u, v);
       const rearX = side * CROWN.centerX + localX * 0.925;
       const rearY = y - THREE.MathUtils.lerp(0.03, 0.024, v);
       const depth = THREE.MathUtils.lerp(rootDepth, 0.15, smooth01(0.66, CROWN.topY, y));

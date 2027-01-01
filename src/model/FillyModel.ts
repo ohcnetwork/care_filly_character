@@ -5,11 +5,12 @@
  * Hierarchy (body units, sphere radius 1, +z toward viewer, feet on y = −1):
  *
  *   FillyModel (Group)
- *   ├─ shadow            contact shadow plane at y ≈ −1.02
+ *   ├─ shadow            contact shadow plane just below y = −1
  *   ├─ fx                decorations, follows bodyY only
  *   └─ bodyPivot         y = −1 + bodyY, squash/stretch scale (pivot at the feet)
- *      └─ bodyGroup      y = +1, pitch/yaw/roll about the body centre
- *         ├─ body, ears, side tiles, arms, feet, eyes, mouth
+ *      └─ bodyGroup      y = BODY_LIFT, pitch/yaw/roll about the body centre
+ *         ├─ body, ears, side tiles, arms, eyes, mouth
+ *         └─ feet        counter-rotate to stay planted
  */
 import * as THREE from "three";
 import { POSE_BOUNDS, type FillyPose, type PoseKey } from "../core/types";
@@ -35,7 +36,7 @@ import {
   type EarRig,
 } from "./limbs";
 import { buildFillyMaterials, type FillyMaterials } from "./materials";
-import { ContactShadow } from "./shadow";
+import { ContactShadow, SHADOW } from "./shadow";
 
 /**
  * The body group is lifted so the foot bottoms rest on y = −1 (the ground);
@@ -46,13 +47,13 @@ export const BODY_LIFT = -FEET_BOTTOM;
 /** Approximate extents of the rest-posed character, for camera framing. */
 export const FILLY_MODEL_BOUNDS = Object.freeze({
   /** Bottom of the contact shadow. */
-  minY: -1.02,
+  minY: SHADOW.y,
   /** Top of the ear tabs. */
   maxY: BODY_LIFT - 1 + 1.18,
   /** Horizontal radius including side tiles and arms (decorations excluded). */
   radius: 1.12,
   /** Vertical centre of the character in model space (for camera targets). */
-  centerY: (BODY_LIFT - 1 + 1.18 - 1.02) / 2,
+  centerY: (BODY_LIFT - 1 + 1.18 + SHADOW.y) / 2,
 });
 
 export interface FillyModelOptions {
@@ -108,6 +109,7 @@ export class FillyModel extends THREE.Group {
   private readonly earR: EarRig;
   private readonly armL: ArmRig;
   private readonly armR: ArmRig;
+  private readonly feet = new THREE.Group();
   private readonly eyeL: EyeRig;
   private readonly eyeR: EyeRig;
   private readonly eyeTexture: THREE.CanvasTexture | null;
@@ -170,6 +172,8 @@ export class FillyModel extends THREE.Group {
     this.armR = buildArm(1, mats);
     const footL = buildFoot(-1, mats);
     const footR = buildFoot(1, mats);
+    this.feet.name = "feet";
+    this.feet.add(footL, footR);
     bodyGroup.add(
       this.earL.group,
       this.earR.group,
@@ -177,11 +181,10 @@ export class FillyModel extends THREE.Group {
       sideR,
       this.armL.group,
       this.armR.group,
-      footL,
-      footR,
+      this.feet,
     );
 
-    // Cartoon ink eyes by default. The optional iris only touches materials
+    // Vertex-painted eyes by default. The optional texture only touches materials
     // owned by this model; caller-supplied maps retain their own lifecycle.
     this.eyeTexture = opts.irisTexture === true && this.ownsMaterials.has(mats.eye)
       ? ensureEyeTexture(mats) : null;
@@ -265,6 +268,13 @@ export class FillyModel extends THREE.Group {
       clampKey("bodyYaw", pose.bodyYaw),
       clampKey("bodyRoll", pose.bodyRoll),
     );
+    // Cancel the shell's turn before the pivot applies squash and jump.
+    // Sleepy's small shell lift should leave the soles on the floor.
+    const sleep = clampKey("zzz", pose.zzz);
+    const settle = Math.min(Math.max(0, bodyY), 0.025 * sleep);
+    this.feet.quaternion.copy(parts.bodyGroup.quaternion).invert();
+    this.feet.position.set(0, -settle / sy, 0).applyQuaternion(this.feet.quaternion);
+
     // Decorations are laid out around the body centre.
     this.fx.position.y = bodyY + (BODY_LIFT - 1);
 
@@ -275,7 +285,7 @@ export class FillyModel extends THREE.Group {
       this.armL,
       clampKey("armL", pose.armL),
       clampKey("armLChin", pose.armLChin),
-      clampKey("zzz", pose.zzz),
+      sleep,
     );
     applyArmPose(this.armR, clampKey("armR", pose.armR), 0);
 
@@ -315,14 +325,14 @@ export class FillyModel extends THREE.Group {
     );
 
     this.decorations.update(
-      clampKey("zzz", pose.zzz),
+      sleep,
       clampKey("bubbles", pose.bubbles),
       clampKey("waves", pose.waves),
       clampKey("sparks", pose.sparks),
       time,
       pose.mouthRound < 0.65 && pose.sparks > 0 && pose.mouthOpen > 0.1,
     );
-    this.shadow.update(bodyY, sx);
+    this.shadow.update(bodyY - settle, sx);
   }
 
   /**

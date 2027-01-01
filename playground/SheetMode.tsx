@@ -16,13 +16,13 @@ export function SheetMode({ cell }: { cell: number }) {
   return (
     <main className="sheet" data-ready={allReady ? "1" : undefined}>
       <header className="sheet-header">
-        <a className="studio-brand" href="./" aria-label="Return to Filly’s character studio">
+        <a className="studio-brand" href="?" aria-label="Return to Filly’s character studio">
           <span className="care-wordmark">CARE</span>
           <span className="brand-divider" />
           <span>Filly</span>
         </a>
         <h1>One little friend. So many feelings.</h1>
-        <a className="sheet-link" href="./">Back to studio <ArrowUpRight size={18} aria-hidden="true" /></a>
+        <a className="sheet-link" href="?">Back to studio <ArrowUpRight size={18} aria-hidden="true" /></a>
       </header>
       <div className="sheet-grid">
         {SHEET_FRAMES.map((frame) => (

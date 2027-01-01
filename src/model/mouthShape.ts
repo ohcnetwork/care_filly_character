@@ -115,13 +115,14 @@ export function computeMouthShape(
   // ── "D" smile geometry ──────────────────────────────────────────────────
   const hwD = MOUTH_BASE_HALF_WIDTH * wide;
   const cornerY = smile * 0.035; // corners up for smile, down for frown
-  const dip = smile * (closed ? 0.074 : 0.03); // a small, rounded U keeps the resting smile warm
+  const smileBlend = smoothstep(0, 0.35, open);
+  const dip = smile * lerp(0.078, 0.017, smileBlend);
   const hD = open * 0.24 * (0.85 + 0.15 * wide); // interior height
-  const lift = hD * 0.3; // mouth grows mostly downward, a little upward
+  const lift = hD * 0.35; // leave room for the outline at full speech volume
   const tYD = cornerY - dip + lift;
   const bYD = tYD - hD;
   const cYD = cornerY + lift;
-  const kxD = hwD * 0.55;
+  const kxD = hwD * lerp(0.68, 0.55, smileBlend);
   const kyD = Math.min(hD * 0.18, hwD * 0.2);
 
   // ── round "o" geometry ──────────────────────────────────────────────────
@@ -138,6 +139,8 @@ export function computeMouthShape(
   const bY = lerp(bYD, -rY, round);
   const kx = lerp(kxD, kxR, round);
   const ky = lerp(kyD, kyR, round); // softly rounded D-smile corners → round "o"
+  // A longer vertical tangent gives the lower lip a round, scooped curve.
+  const lowerHandle = lerp(hD * KAPPA, kyR, round);
 
   set(out.L, -hw, cY);
   set(out.R, hw, cY);
@@ -147,23 +150,22 @@ export function computeMouthShape(
   set(out.TfromL, -kx, tY);
   set(out.TtoR, kx, tY);
   set(out.RfromT, hw, cY + ky);
-  set(out.RtoB, hw, cY - ky);
+  set(out.RtoB, hw, cY - lowerHandle);
   set(out.BfromR, kx, bY);
   set(out.BtoL, -kx, bY);
-  set(out.LfromB, -hw, cY - ky);
+  set(out.LfromB, -hw, cY - lowerHandle);
 
   out.closed = closed;
   out.width = hw * 2;
   out.height = closed ? 0 : Math.max(tY - bY, 0);
-  out.lineWidth = closed ? 0.025 : 0.012;
+  out.lineWidth = lerp(0.032, 0.014, smoothstep(0, 0.25, open));
 
-  // Tongue: sits in the bottom of the open smile, hidden for round "o".
-  // Round "o" mouths keep a hint of tongue (the sheet's surprised face has one).
+  // A wide slice of tongue in a laugh, just a hint in the surprised "o".
   const tongueAlpha = smoothstep(0.15, 0.4, open) * (1 - 0.6 * round);
-  const tongueRy = out.height * 0.42;
+  const tongueRy = out.height * 0.4;
   out.tongue.x = 0;
-  out.tongue.y = bY + tongueRy * 0.55;
-  out.tongue.rx = hw * 0.5;
+  out.tongue.y = bY + tongueRy * 0.22;
+  out.tongue.rx = hw * 0.72;
   out.tongue.ry = tongueRy;
   out.tongue.alpha = tongueAlpha;
 

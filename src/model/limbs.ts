@@ -11,6 +11,7 @@ import {
   getHandGeometry,
   getSideTileGeometry,
   getSideBorderGeometry,
+  getUnitSphereGeometry,
 } from "./geometry";
 import { CROWN, crownSurfaceZ } from "./crown";
 import type { FillyMaterials } from "./materials";
@@ -32,14 +33,14 @@ export const ARM_TILT = 0.18;
 export const HAND_CHIN = { x: -0.1, y: -0.35, z: 0.91 } as const;
 /** Sleepy hand rests against the outer cheek, above the thinking chin pose. */
 export const HAND_CHEEK = { x: -0.45, y: -0.05, z: 0.82 } as const;
-export const HAND_SCALE = { x: 0.125, y: 0.175, z: 0.14 } as const;
+export const HAND_SCALE = { x: 0.138, y: 0.163, z: 0.14 } as const;
 /** Feet: small, diagonally placed ovals tucked into the lower shell. */
 export const FOOT = {
-  x: 0.45,
+  x: 0.415,
   y: -0.732,
   z: 0.40,
-  sx: 0.18,
-  sy: 0.135,
+  sx: 0.19,
+  sy: 0.145,
   sz: 0.225,
   tilt: 0.34,
 } as const;
@@ -156,6 +157,7 @@ export function buildSideTile(
 export interface ArmRig {
   group: THREE.Group;
   hand: THREE.Mesh;
+  sleeve: THREE.Mesh;
   side: -1 | 1;
   /** Hand offset at rest (group-local). */
   rest: THREE.Vector3;
@@ -175,7 +177,10 @@ export function buildArm(side: -1 | 1, materials: FillyMaterials): ArmRig {
   hand.position.set(side * HAND_REST.x, HAND_REST.y, HAND_REST.z);
   // Top of the arm leans into the body, like the hero's tilted ovals.
   hand.rotation.z = side * ARM_TILT;
-  group.add(hand);
+  const sleeve = new THREE.Mesh(getUnitSphereGeometry(), materials.body);
+  sleeve.name = "sleeve";
+  sleeve.castShadow = sleeve.receiveShadow = true;
+  group.add(sleeve, hand);
   const rest = hand.position.clone();
   // Chin target mirrored to this side, expressed relative to the shoulder.
   const chin = new THREE.Vector3(
@@ -188,7 +193,27 @@ export function buildArm(side: -1 | 1, materials: FillyMaterials): ArmRig {
     HAND_CHEEK.y - SHOULDER.y,
     HAND_CHEEK.z - SHOULDER.z,
   );
-  return { group, hand, side, rest, chin, cheek };
+  const arm = { group, hand, sleeve, side, rest, chin, cheek };
+  placeSleeve(arm);
+  return arm;
+}
+
+/** Keep the palm attached in profile as well as in the front view. */
+function placeSleeve({ hand, sleeve }: ArmRig): void {
+  // Both ends overlap their neighbours. Most of the sleeve hides inside
+  // the shell until the hand lifts or reaches across to the chin.
+  const tuck = THREE.MathUtils.smoothstep(hand.position.z, HAND_REST.z, 0.2);
+  const shoulder = _x.set(
+    hand.position.x * (0.35 + 0.56 * tuck),
+    hand.position.y * (0.67 + 0.33 * tuck),
+    -0.288,
+  );
+  const wrist = _y.copy(hand.position);
+  wrist.z -= 0.042;
+  sleeve.position.lerpVectors(shoulder, wrist, 0.5);
+  const reach = _z.subVectors(wrist, shoulder);
+  sleeve.scale.set(0.113, reach.length() / 2 + 0.039, 0.113);
+  sleeve.quaternion.setFromUnitVectors(UP, reach.normalize());
 }
 
 /**
@@ -219,6 +244,7 @@ export function applyArmPose(
   arm.hand.position.x += arm.side * 0.01 * reach;
   arm.hand.position.y -= 0.04 * reach;
   arm.hand.position.lerp(arm.chin, chin).lerp(arm.cheek, cheek);
+  placeSleeve(arm);
   const restAngle = arm.side * (ARM_TILT - raise * 0.42);
   const chinAngle = arm.side * 0.8;
   const cheekAngle = arm.side * 1.15;

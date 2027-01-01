@@ -119,6 +119,10 @@ export class StateModulator {
     if (state === "idle") {
       target.eyeLookX += this.glance.x;
       target.eyeLookY += this.glance.y;
+      // The eyes lead, then the slower body and ear springs follow the glance.
+      target.bodyRoll -= 0.1 * this.glance.x;
+      target.earL += 0.3 * Math.max(0, -this.glance.x);
+      target.earR += 0.3 * Math.max(0, this.glance.x);
     }
   }
 
