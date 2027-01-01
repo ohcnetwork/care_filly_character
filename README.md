@@ -1,11 +1,66 @@
 # @ohcnetwork/care-filly-character
 
-> **Filly** — the CARE mascot as a real-time 3D web character. Built with three.js +
-> react-three-fiber; drops into [`care_filly_fe`](https://github.com/ohcnetwork/care_filly_fe)
-> (or any React app) as a component that idles, blinks, listens, talks, bounces, thinks,
-> gets surprised, falls asleep — and follows the cursor, GitHub-Mona style.
+**Filly is the CARE mascot.** The cream shell, four green pixels and notched
+face come from the [CARE mark](reference/care-logo-mark.svg) and the
+[original character sheet](reference/rebuild-target.png). Filly can dress for
+the clinic, take a laptop on the road or bring a star home from orbit.
 
-[Playground](https://mascot.ohc.network/) · [All eight expressions](https://mascot.ohc.network/?sheet=1)
+![Filly waving, holding a heart, coding, floating in orbit, painting and celebrating Onam](screenshots/filly-lineup.png)
+
+## Filly Studio
+
+Run `npm ci` and `npm run dev`, then open [Filly Studio](http://127.0.0.1:5178/).
+Choose a pose, change the expression, headwear or accent color, and switch
+between full body and avatar. Pause before downloading a still SVG. The PNG
+button always saves a transparent 2048 × 2048 still. The 3D playground stays
+available at [`?classic=1`](http://127.0.0.1:5178/?classic=1).
+
+For an offline kit, run `npx playwright install chromium` once, then
+`npm run build:art`. Open `output/Filly-Studio/Studio.html` directly.
+The folder includes six transparent PNGs at 1600 × 1600, static SVGs,
+animated SVGs, a profile picture, a lineup and a [backwaters illustration](screenshots/filly-backwaters.png).
+Only the separate story illustration is a raster original.
+
+### Use the illustrations
+
+```tsx
+import { FillyIllustration, renderFillySvg } from "@ohcnetwork/care-filly-character";
+
+const avatar = renderFillySvg({ portrait: true, expression: "wink" });
+
+export function Welcome() {
+  return <FillyIllustration look="doctor" headwear="phones" accent="iris" size={240} motion />;
+}
+```
+
+The component uses an isolated SVG image. `renderFillySvg` returns a standalone
+SVG string with named groups and no external resources. Both take the same
+art options. Omit headwear and expression to use the pose’s defaults.
+
+| Option | Choices |
+| --- | --- |
+| `look` | `classic`, `doctor`, `coder`, `orbit`, `artist`, `onam` |
+| `expression` | `grin`, `smile`, `wink`, `joy`, `wow`, `calm` |
+| `headwear` | `bare`, `glasses`, `phones`, `beret`, `helmet`, `flower` |
+| `accent` | `honey`, `cherry`, `sky`, `iris`, `peach` |
+| `portrait`, `details`, `motion` | Boolean flags, defaulting to false, true and false respectively. SVG motion respects reduced motion. |
+
+### Draw another Filly
+
+1. Draw a new pose in [looks.ts](src/illustration/looks.ts). Reuse the shared head.
+   The neck meets the head at y=165 and the feet land at y=355 in pose coordinates.
+   Put props that overlap the face in `front` and optional accents in `details`.
+2. Register the drawing and its defaults in [index.ts](src/illustration/index.ts).
+   Accessories live in [gear.ts](src/illustration/gear.ts) and follow the head.
+3. Give it a name and a line of copy in [IllustrationStudio.tsx](playground/IllustrationStudio.tsx).
+   Update the expected looks in the [tests](src/illustration/illustration.test.ts),
+   run `npm run check` and review the new lineup with `npm run build:art`.
+
+## Real-time 3D Filly
+
+The original React Three Fiber character still idles, blinks, listens, talks,
+bounces, thinks, gets surprised and falls asleep. It can follow the cursor
+and react to a microphone or an audio level from the host app.
 
 <p align="center">
   <img src="screenshots/sheet.png" alt="Filly — rendered animation states" width="900" />
@@ -46,7 +101,7 @@ To use the component from a sibling checkout, run `npm run build` here, then
 Peer deps: `react ≥ 18`, `react-dom ≥ 18`, `three ≥ 0.179`, `@react-three/fiber ≥ 9`.
 (`three-bvh-csg` / `three-mesh-bvh`, used for the face-plate recess, are regular dependencies and install automatically.)
 
-## Use
+## Use the 3D character
 
 ```tsx
 import { FillyCharacter } from "@ohcnetwork/care-filly-character";
@@ -156,11 +211,12 @@ Animation lives in code, not in the file. Regenerate with `npm run export:glb`.
 
 ```
 src/
+├── illustration/  shared CARE face, poses, headwear and standalone SVG renderer
 ├── core/        FillyPose (the per-frame parameter contract), FillyState, PALETTE, MATERIALS
 ├── model/       FillyModel — three.js rig: CSG body + plate, tiles, limbs, eyes, mouth, decorations
 ├── animation/   FillyAnimator — springs + per-state targets/loops, blink, talking, pointer follow
 └── react/       <FillyCharacter> (Canvas, lights, env, frame loop), <FillyMascot>
-playground/      dev page: interactive / ?state=&t= frames / ?sheet=1 / ?export=1
+playground/      illustration studio / ?classic=1 for 3D / ?state=&t= frames / ?sheet=1 / ?export=1
 scripts/         harness.mts (vite + headless Chromium), snapshot.mts (screenshots),
                  export-glb.mts (.glb), singlefile.mts (one-file demo page)
 docs/superpowers/specs/   design spec
@@ -189,14 +245,15 @@ npm run build        # dist/index.js + d.ts
 npm run build:playground # dist-playground/ — static site for Cloudflare Pages
 npm run export:glb   # dist/filly-mascot.glb
 npm run build:all    # clean + build + export:glb
+npm run build:art    # offline studio, PNGs, still and animated SVGs, and a lineup
 npm run build:demo   # dist-playground/filly-playground.html — the playground as ONE self-contained file
 ```
 
-`snapshot`, `export:glb` and `build:demo` drive headless Chromium through Playwright; on a fresh
+`snapshot`, `export:glb` and `build:art` drive headless Chromium through Playwright; on a fresh
 machine run `npx playwright install chromium` once. `prepublishOnly` runs `build:all`, so
 publishing also needs Chromium available.
 
-Playground URLs: `/` interactive · `/?state=happy&t=1.2` deterministic frame ·
+Playground URLs: `/` illustration studio · `/?classic=1` interactive 3D · `/?state=happy&t=1.2` deterministic frame ·
 `/?sheet=1` all states in the reference layout · `/?export=1` GLB export hook.
 
 ## Cloudflare Pages

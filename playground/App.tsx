@@ -1,6 +1,7 @@
 /**
  * Playground router. Modes (by URL query):
- *  - default            interactive page (state buttons, audio slider, mic, pointer follow)
+ *  - default            illustration studio
+ *  - ?classic=1         interactive 3D page (state buttons, audio slider, mic, pointer follow)
  *  - ?state=X&t=S       deterministic static frame (freezeAt) — [&size=360][&audio=0.5][&blink=1]
  *  - ?sheet=1           all 8 sheet frames in a 4×2 grid (compare with the reference)
  *  - ?export=1          exposes window.__fillyExportGLB() for scripts/export-glb.mts
@@ -8,6 +9,7 @@
 import { isFillyState } from "../src/core/types";
 import { ExportMode } from "./ExportMode";
 import { FrameMode } from "./FrameMode";
+import { IllustrationStudio } from "./IllustrationStudio";
 import { InteractiveMode } from "./InteractiveMode";
 import { SheetMode } from "./SheetMode";
 import { SocialPreviewMode } from "./SocialPreviewMode";
@@ -39,5 +41,6 @@ export function App() {
       />
     );
   }
-  return <InteractiveMode />;
+  if (params.get("classic") === "1") return <InteractiveMode />;
+  return <IllustrationStudio />;
 }

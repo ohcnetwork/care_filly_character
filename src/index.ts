@@ -5,6 +5,7 @@
  * - Plain three.js: {@link FillyModel} + {@link FillyAnimator}
  * - Contract: {@link FillyState}, {@link FillyPose}, {@link PALETTE}
  */
+export * from "./illustration";
 export * from "./core/types";
 export * from "./core/palette";
 export * from "./model";

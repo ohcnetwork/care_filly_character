@@ -28,10 +28,10 @@ const safeJs = js.map((p) => read(p).replace(/<\/script/gi, "<\\/script")).join(
 const safeCss = css.map(read).join("\n");
 
 const page = [
-  "<title>Filly Playground</title>",
+  "<title>CARE · Filly Studio</title>",
   '<meta charset="utf-8" />',
   '<meta name="viewport" content="width=device-width, initial-scale=1" />',
-  `<style>\n${safeCss}\n</style>`,
+  `<style>/*\n${read("font-licenses.txt")}\n*/\n${safeCss}\n</style>`,
   '<div id="root"></div>',
   `<script type="module">\n${safeJs}\n</script>`,
 ].join("\n");

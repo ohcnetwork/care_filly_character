@@ -10,3 +10,5 @@ export {
   ENVIRONMENT_INTENSITY,
 } from "./FillyScene";
 export type { FillyFreeze, FillyScenePropsInternal } from "./FillyScene";
+export { FillyIllustration } from "./FillyIllustration";
+export type { FillyIllustrationProps } from "./FillyIllustration";
