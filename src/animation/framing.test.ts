@@ -1,10 +1,51 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { FillyModel } from "../model/FillyModel";
-import { CAMERA_FOV, CAMERA_POSITION, CAMERA_TARGET } from "../react/FillyScene";
+import {
+  applyBackflip, BACKFLIP_SECONDS, CAMERA_FOV, CAMERA_POSITION, CAMERA_TARGET,
+} from "../react/FillyScene";
 import { FillyAnimator } from "./FillyAnimator";
 
 describe("animated character framing", () => {
+  it("keeps the click backflip in frame with the shadow on the floor", () => {
+    const model = new FillyModel();
+    const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 50);
+    camera.position.set(...CAMERA_POSITION);
+    camera.lookAt(...CAMERA_TARGET);
+    camera.updateMatrixWorld(true);
+    const animator = new FillyAnimator({ autoBlink: false });
+    animator.setState("happy");
+    const ground = model.parts.shadow.getWorldPosition(new THREE.Vector3());
+    const vertex = new THREE.Vector3();
+    const clip = new THREE.Matrix4();
+    try {
+      for (let i = 0; i <= 24; i++) {
+        const t = BACKFLIP_SECONDS * i / 24;
+        model.applyPose(animator.stepTo(t), t);
+        applyBackflip(model, t);
+        model.updateMatrixWorld(true);
+        const shadow = model.parts.shadow;
+        expect(shadow.getWorldPosition(vertex).distanceTo(ground)).toBeLessThan(1e-6);
+        expect(shadow.getWorldDirection(vertex).y).toBeCloseTo(1);
+        let edge = 0;
+        model.parts.bodyGroup.traverseVisible((part) => {
+          if (!(part instanceof THREE.Mesh)) return;
+          clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+            .multiply(part.matrixWorld);
+          for (let j = 0; j < part.geometry.attributes.position.count; j++) {
+            part.getVertexPosition(j, vertex).applyMatrix4(clip);
+            edge = Math.max(edge, Math.abs(vertex.x), Math.abs(vertex.y));
+          }
+        });
+        expect(edge, `flip at ${t}s`).toBeLessThan(1);
+      }
+      expect(model.position.y).toBe(0);
+      expect(model.rotation.x).toBe(0);
+    } finally {
+      model.dispose();
+    }
+  });
+
   it("keeps the happy bounce inside the frame and the sleepy pose on the floor", () => {
     const model = new FillyModel();
     const bounds = new THREE.Box3();

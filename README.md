@@ -11,16 +11,18 @@
   <img src="screenshots/sheet.png" alt="Filly — rendered animation states" width="900" />
 </p>
 
-The geometry is **procedural** and runs offline. Filly keeps the pale shell, broad
-green face and cream crown notch from `reference/rebuild-target.png`. Rounded ears,
-plump pear-shaped hands and two small reflections in each eye soften the expression.
-The original CARE mark is preserved in `reference/care-logo-mark.svg`.
+Filly’s face is built around the [CARE mark](reference/care-logo-mark.svg).
+The four light green blocks, cream notch and dark green stem follow the
+[original character sheet](reference/rebuild-target.png). The emerald eyes
+have two small catchlights and reveal a sliver of ivory when Filly looks up.
+The browser builds the geometry and textures locally, so Filly works offline.
 
 The cushions use welded, subdivided surfaces. Fine clay grain, a recessed face seam
 and soft studio shadows give the pieces depth. The horns and side ears share their borders with the face.
 The horn roots stay attached while a two-bone rig bends their upper sections.
-When Filly glances sideways, the head tilts and one ear perks up. Hovering while
-Filly is idle widens the smile. All eight expressions share the same React API.
+When Filly glances sideways, the head tilts and one ear perks up while both
+feet stay planted. Hover over idle Filly for a little wave and a grin.
+The wave respects reduced motion and yields to listening or speaking.
 Look-and-feel constants live in `src/core/palette.ts`, `src/model/{crown,sideEar,geometry,limbs,face}.ts`,
 and `src/animation/states.ts`.
 

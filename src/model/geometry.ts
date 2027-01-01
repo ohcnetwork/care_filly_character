@@ -225,7 +225,22 @@ function bakeBodyShading(
         PLATE_INNER_SHADOW.depth *
           smooth01(edgeTop - PLATE_INNER_SHADOW.reach, edgeTop - 0.01, y);
     }
-    const mintBounce = isPlate[i] ? 0 : smooth01(-0.45, -BODY_SCALE.y, y);
+    // A soft contact under the four CARE cushions. Shade only the front of
+    // the shell so rotating the model never reveals marks on its back.
+    if (!isPlate[i] && pos.getZ(i) > 0) {
+      const x = Math.abs(pos.getX(i));
+      const earGap = Math.hypot(
+        Math.max(SIDE_EAR.innerX - x, 0, x - SIDE_EAR.outerX),
+        Math.max(SIDE_EAR.minY - y, 0, y - SIDE_EAR.maxY),
+      );
+      const crownGap = Math.hypot(
+        Math.max(0, Math.abs(x - CROWN.centerX) - CROWN.halfWidth),
+        Math.max(0, CROWN.baseY - y),
+      );
+      const shadow = Math.min(earGap, crownGap, Math.abs(mascotFaceSdf(x, y)) + 0.045);
+      f *= 0.61 + 0.39 * smooth01(0, 0.139, shadow);
+    }
+    const mintBounce = isPlate[i] ? 0 : smooth01(-0.32, -BODY_SCALE.y, y);
     colors[i * 3] = f * (1 - 0.48 * mintBounce);
     colors[i * 3 + 1] = f * (1 - 0.09 * mintBounce);
     colors[i * 3 + 2] = f * (1 - 0.44 * mintBounce);
@@ -324,8 +339,8 @@ function buildBodyCSG(): BodyGeometry {
   );
 
   const geometry = result.geometry;
-  // The cut walls beneath the two crown tabs belong to the green insert.
-  // Leave the outer shell and the centre of the cream notch untouched.
+  // Give cut walls the insert colour all round its contour, including
+  // under the crown. The cream notch itself stays part of the shell.
   const plateSlot = slots.indexOf("plate");
   if (plateSlot >= 0) {
     const positions = geometry.getAttribute("position");
@@ -346,8 +361,7 @@ function buildBodyCSG(): BodyGeometry {
             z += positions.getZ(vertex) / 3;
             wall &&= Math.abs(normals.getZ(vertex)) < 0.2;
           }
-          if (wall && Math.abs(x) > 0.14 && Math.abs(x) < 0.57 &&
-            y > 0.54 && y < 0.70 && z > 0) {
+          if (wall && z > 0 && Math.abs(mascotFaceSdf(x, y)) < 0.01) {
             materialIndex = plateSlot;
           }
         }
@@ -372,6 +386,9 @@ function buildBodyCSG(): BodyGeometry {
   if (!geometry.getAttribute("position") || slots.length === 0) {
     throw new Error("CSG produced an empty geometry");
   }
+  // Boolean cuts interpolate normals where triangles meet the inset.
+  // Restore unit length without smoothing across the crisp logo boundary.
+  geometry.normalizeNormals();
   bakeBodyShading(geometry, slots);
 
   plusGeo.dispose();
@@ -532,6 +549,12 @@ export function getHandGeometry(): THREE.BufferGeometry {
       positions.setZ(i, positions.getZ(i) * taper);
     }
     geometry.computeVertexNormals();
+    // SphereGeometry has an unused seam vertex at each pole. Keep those
+    // normals valid too, since glTF validates the whole attribute.
+    const segments = geometry.parameters.widthSegments;
+    const normals = geometry.getAttribute("normal");
+    normals.setXYZ(segments, 0, 1, 0);
+    normals.setXYZ(normals.count - segments - 1, 0, -1, 0);
     geometry.computeBoundingSphere();
     return geometry;
   });
@@ -557,24 +580,36 @@ export function getEyePatchGeometry(): THREE.CircleGeometry {
   return cached("eyePatch", () => new THREE.CircleGeometry(1, 64));
 }
 
-/** A soft crescent of green inside the ink rim, baked into each flat eye. */
+/** Emerald irises with a deep pupil and a sliver of reflected light.
+ * Vertex colours keep the eyes crisp in the browser and in the exported model.
+ */
 export function getCartoonEyeGeometry(side: -1 | 1): THREE.RingGeometry {
   return cached(`cartoonEye:${side}`, () => {
-    const geometry = new THREE.RingGeometry(0, 1, 64, 20);
+    const geometry = new THREE.RingGeometry(0, 1, 80, 40);
     const positions = geometry.getAttribute("position");
     const colors = new THREE.BufferAttribute(new Float32Array(positions.count * 3), 3);
     const ink = new THREE.Color(PALETTE.eye);
-    const glow = new THREE.Color(PALETTE.eyeGlow);
+    const green = new THREE.Color(PALETTE.eyeGlow);
+    const lime = new THREE.Color(PALETTE.eyeIris);
+    const reflection = new THREE.Color(PALETTE.eyeHighlightSoft);
     const color = new THREE.Color();
     for (let i = 0; i < positions.count; i++) {
       const x = positions.getX(i);
       const y = positions.getY(i);
-      const rim = smooth01(0.72, 0.98, Math.hypot(x, y));
-      const light = smooth01(-0.05, 1, -y + 0.34 * x);
-      color.lerpColors(ink, glow, light * (1 - rim));
+      const r = Math.hypot(x, y);
+      const inside = 1 - smooth01(0.875, 0.95, r);
+      const iris = smooth01(0.64, 0.705, Math.hypot(x + side * 0.06, y - 0.105));
+      const light = smooth01(0.19, 1.04, -y + 0.26 * x);
+      color.lerpColors(green, lime, light ** 2.5);
+      color.lerp(ink, 1 - iris * inside * (0.08 + 0.92 * light));
+      // The upper dome catches a soft window reflection. The little pool of
+      // bounced light below the pupil stays visible even on a small canvas.
+      const pool = Math.hypot((x + 0.24) / 0.44, (y + 0.729) / 0.18);
+      color.lerp(lime, inside * 0.34 * (1 - smooth01(0.28, 1.1, pool)));
+      color.lerp(reflection, 0.018 * inside * smooth01(0.04, 0.76, y - 0.16 * x));
       colors.setXYZ(i, color.r, color.g, color.b);
       // Slightly fuller at the bottom, leaning in towards the smile.
-      positions.setX(i, x * (1 - 0.055 * y) + side * 0.055 * (1 - y * y));
+      positions.setX(i, x * (1 - 0.035 * y) + side * 0.012 * (1 - y * y));
     }
     geometry.setAttribute("color", colors);
     geometry.computeBoundingSphere();
@@ -659,13 +694,21 @@ export function getPlateSurfaceGeometry(): THREE.BufferGeometry {
     }
     geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
-    return bakeVerticalColorGradient(
-      geometry,
-      PLUS_SHAPE.vBottom,
-      PLUS_SHAPE.vTop,
-      [0.85, 0.89, 0.82],
-      [0.97, 1.00, 0.93],
-    );
+    // Shade the recessed edge from the same contour as the shell opening.
+    // The two top pads overhang it, casting a longer shadow down the brow.
+    const colors = new THREE.BufferAttribute(new Float32Array(positions.count * 3), 3);
+    for (let i = 0; i < positions.count; i++) {
+      const x = Math.abs(positions.getX(i));
+      const y = positions.getY(i);
+      const edge = -mascotFaceSdf(x, y);
+      const depth = crownBaseY(x - CROWN.centerX) - y;
+      const inset = 0.46 + 0.54 * smooth01(0, 0.052, edge);
+      const underPad = smooth01(0.12, 0.18, x) * (1 - smooth01(0, 0.104, depth));
+      const light = inset * (1 - 0.44 * underPad) * (0.82 + 0.22 * smooth01(-0.52, 0, y));
+      colors.setXYZ(i, light, light, light);
+    }
+    geometry.setAttribute("color", colors);
+    return geometry;
   });
 }
 

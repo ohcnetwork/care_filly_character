@@ -9,18 +9,18 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { FillyAnimator } from "../animation/FillyAnimator";
 import { FillyModel } from "../model/FillyModel";
+import { SHADOW } from "../model/shadow";
 
-/** Where the camera looks (slightly below the body centre so the feet/shadow read). */
+/** Keep headroom for the raised tabs during a bounce. */
 export const CAMERA_TARGET: readonly [number, number, number] = [0, 0.085, 0];
 /** The slight elevation reveals the pads' pillowy depth without distorting the shell. */
-/** Default camera placement — matches the reference sheet framing. */
 export const CAMERA_POSITION: readonly [number, number, number] = [
   0, 1.885, 30,
 ];
 /** A long lens keeps the illustration's compact, nearly orthographic proportions. */
 export const CAMERA_FOV = 5.08;
 /** Brightness of the procedural RoomEnvironment reflections. */
-export const ENVIRONMENT_INTENSITY = 0.42;
+export const ENVIRONMENT_INTENSITY = 0.24;
 
 export interface FillyFreeze {
   /** Deterministic time to step the animator to (after `reset()`). */
@@ -46,6 +46,19 @@ export interface FillyScenePropsInternal {
 }
 
 const TARGET = new THREE.Vector3(...CAMERA_TARGET);
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+export const BACKFLIP_SECONDS = 0.72;
+
+/** The happy bounce already adds height. Keep the ears in frame and the contact plane on the floor. */
+export function applyBackflip(model: FillyModel, elapsed: number): void {
+  const progress = THREE.MathUtils.smoothstep(elapsed, 0, BACKFLIP_SECONDS);
+  const angle = progress === 1 ? 0 : progress * Math.PI * 2;
+  model.position.y = Math.sin(angle / 2) * 0.26;
+  model.rotation.x = angle;
+  const shadow = model.parts.shadow;
+  shadow.rotation.x = -Math.PI / 2 - angle;
+  shadow.position.set(0, SHADOW.y - model.position.y, SHADOW.z).applyAxisAngle(X_AXIS, -angle);
+}
 
 /** Builds the PMREM room environment once per renderer; disposes on unmount. */
 function useRoomEnvironment(): void {
@@ -148,15 +161,10 @@ export function FillyScene({
     if (!model) return;
     if (!frozen && running) animator.update(dt);
     model.applyPose(animator.pose, animator.time);
-    if (!reducedMotion && !frozen && backflipElapsedRef.current < 0.72) {
-      backflipElapsedRef.current += dt;
-      const progress = Math.min(1, backflipElapsedRef.current / 0.72);
-      const eased = progress * progress * (3 - 2 * progress);
-      model.position.y = Math.sin(Math.PI * eased) * 0.72;
-      model.rotation.x = eased * Math.PI * 2;
-    } else {
-      model.position.y = 0;
-      model.rotation.x = 0;
+    if (backflipElapsedRef.current < BACKFLIP_SECONDS) {
+      if (reducedMotion || frozen) backflipElapsedRef.current = BACKFLIP_SECONDS;
+      else if (running) backflipElapsedRef.current += dt;
+      applyBackflip(model, backflipElapsedRef.current);
     }
     if (!readyRef.current) {
       readyRef.current = true;
@@ -172,11 +180,11 @@ export function FillyScene({
     <>
       {/* A warm key and quieter ambient fill reveal the sculpted cushions.
           The room environment supplies broad highlights on the satin clay. */}
-      <hemisphereLight args={["#fffdf3", "#b0cba0", 0.9]} />
+      <hemisphereLight args={["#fffdec", "#c9f2cc", 0.68]} />
       <directionalLight
-        position={[-3.5, 5, 8]}
+        position={[-4.1, 5.8, 7.5]}
         color="#fffdf5"
-        intensity={2.2}
+        intensity={2.35}
         castShadow
         shadow-mapSize={[512, 512]}
         shadow-camera-left={-1.8}
@@ -185,17 +193,17 @@ export function FillyScene({
         shadow-camera-bottom={-1.8}
         shadow-camera-near={0.5}
         shadow-camera-far={16}
-        shadow-normalBias={0.012}
+        shadow-normalBias={0.009}
         shadow-bias={-0.0002}
-        shadow-radius={12}
+        shadow-radius={10}
         shadow-blurSamples={12}
       />
-      <directionalLight position={[3, 1, 4]} color="#e7f1e7" intensity={0.45} />
-      <directionalLight position={[-1, -2, 5]} color="#e3f4cf" intensity={0.4} />
+      <directionalLight position={[4, 2, 5]} color="#dafffa" intensity={0.48} />
+      <directionalLight position={[1, -3, 6]} color="#ffead0" intensity={0.31} />
       <directionalLight
-        position={[0, 3, -4]}
-        color="#f8ffe8"
-        intensity={0.65}
+        position={[-2.15, 3, -6]}
+        color="#fff7c9"
+        intensity={4.8}
       />
     </>
   );

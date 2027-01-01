@@ -160,6 +160,24 @@ describe("FillyModel", () => {
     model.dispose();
   });
 
+  it("looks up towards the thought bubble without moving the eye rims", () => {
+    const model = new FillyModel();
+    try {
+      const eye = model.parts.eyeL;
+      const rim = eye.getObjectByName("eyeOutline")!;
+      const pupil = eye.getObjectByName("ball")!;
+      model.applyPose(DEFAULT_POSE);
+      const rest = pupil.position.clone();
+      const anchor = rim.position.clone();
+      model.applyPose(createPose({ eyeLookX: 0.7, eyeLookY: 0.8, eyeWhite: 0.3 }));
+      expect(pupil.position.x).toBeGreaterThan(rest.x);
+      expect(pupil.position.y).toBeGreaterThan(rest.y);
+      expect(rim.position).toEqual(anchor);
+    } finally {
+      model.dispose();
+    }
+  });
+
   it("does not mutate the input pose", () => {
     const model = new FillyModel();
     const pose = createPose({ bodyY: 99, eyeOpenL: -5 });

@@ -75,6 +75,7 @@ export class FillyAnimator {
   private readonly pointerY = new Spring(0, SPRING_PRESETS.pointer);
   private readonly pointerWeight = new Spring(1, SPRING_PRESETS.pointer);
   private hint: InteractionHint = "none";
+  private greetedAt = -Infinity;
   private audioLevel: number | null = null;
 
   private readonly blinkCtl: BlinkController;
@@ -129,6 +130,7 @@ export class FillyAnimator {
   setState(next: FillyState): void {
     if (next === this._state) return;
     this._state = next;
+    this.greetedAt = -Infinity;
     this.enteredAt[next] = this._time;
     this.modulator.enter(next);
     this.pointerWeight.target = POINTER_FOLLOW_WEIGHT[next];
@@ -164,6 +166,9 @@ export class FillyAnimator {
 
   /** hover → small ear perk / stronger glance; pressed → tiny squash. */
   setInteractionHint(hint: InteractionHint): void {
+    if (hint === "hover" && this.hint === "none" && this._state === "idle") {
+      this.greetedAt = this._time;
+    }
     this.hint = hint;
   }
 
@@ -255,6 +260,7 @@ export class FillyAnimator {
     this._state = this.initialState;
     for (const s of FILLY_STATES) this.enteredAt[s] = 0;
     this.hint = "none";
+    this.greetedAt = -Infinity;
     this.audioLevel = null;
     this.pointerX.snap(0);
     this.pointerY.snap(0);
@@ -320,6 +326,13 @@ export class FillyAnimator {
         target.eyeScale += 0.06;
         target.mouthWide += 0.12;
         target.mouthSmile = 1;
+        // One quick hello on entry. The existing arm and mouth springs lift
+        // and settle the paw and smile even if the pointer leaves mid-wave.
+        const t = this._time - this.greetedAt;
+        if (t < 1.05) {
+          target.armL = 1.81 + 0.42 * Math.sin(4 * Math.PI * t);
+          target.mouthOpen = 0.41;
+        }
       }
     } else if (this.hint === "pressed") {
       target.bodyScaleY -= 0.06;

@@ -21,7 +21,7 @@ export interface FillyMaterials {
   foot: THREE.MeshPhysicalMaterial;
   /** Cartoon eye with baked shading; physical material overrides remain supported. */
   eye: THREE.MeshBasicMaterial | THREE.MeshPhysicalMaterial;
-  /** Optional illustrated-eye rim; hidden for the default cartoon eyes. */
+  /** Pale crescent revealed by the moving iris. */
   eyeWhite: THREE.MeshPhysicalMaterial;
   /** Unlit white eye highlight (big, upper-left). */
   eyeHighlight: THREE.MeshBasicMaterial;
@@ -46,20 +46,25 @@ export type FillyMaterialKey = keyof FillyMaterials;
 const sheenTint = new THREE.Color();
 const WHITE = new THREE.Color("#ffffff");
 
-/** Fine moulded-clay grain, kept local so the mascot also works offline. */
+// The materials have different UV scales but share one image and GPU upload.
+// Cloning a texture keeps its source while allowing independent disposal.
+let grainSource: THREE.DataTexture | undefined;
+
 function clayGrain(): THREE.DataTexture {
-  const size = 128;
+  const size = 256;
   const pixels = new Uint8Array(size * size * 4);
   let seed = 431;
   for (let i = 0; i < size * size; i++) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const value = 110 + (seed >>> 25);
-    pixels.set([value, value, value, 255], i * 4);
+    const value = 229 + (seed >>> 28);
+    const offset = i * 4;
+    pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = value;
+    pixels[offset + 3] = 255;
   }
   const texture = new THREE.DataTexture(pixels, size, size);
   texture.name = "filly-clay-grain";
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(3, 3);
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.generateMipmaps = true;
@@ -92,17 +97,22 @@ function toyMaterial(
     vertexColors: params.vertexColors ?? false,
   });
   if (params.sheen) {
-    mat.sheen = params.sheen;
+    mat.sheen = 1;
     mat.sheenRoughness = params.sheenRoughness ?? 0.8;
     // Velvety rim tinted toward white so the matte surfaces glow a little.
     sheenTint.set(color).lerp(WHITE, 0.5);
-    mat.sheenColor.copy(sheenTint);
+    // glTF stores the combined sheen colour without a separate intensity.
+    mat.sheenColor.copy(sheenTint).multiplyScalar(params.sheen);
   }
   mat.name = name;
   if (/^filly-(body|plate|tile|limb|foot)$/.test(name)) {
-    const grain = clayGrain();
-    mat.bumpMap = grain;
-    mat.bumpScale = 0.006;
+    // Match the fibre scale on the small pads and the full shell.
+    const repeat = name === "filly-body" ? 4 : name === "filly-plate" ? 2 : 1;
+    grainSource ??= clayGrain();
+    const grain = grainSource.clone();
+    grain.repeat.set(repeat, repeat);
+    mat.map = mat.bumpMap = grain;
+    mat.bumpScale = 0.00145;
     mat.addEventListener("dispose", () => grain.dispose());
   }
   return mat;
@@ -216,7 +226,7 @@ export function buildFillyMaterials(): FillyMaterials {
     ),
     eye,
     eyeWhite: toyMaterial(
-      "#f6f5dc",
+      "#e3f0c9",
       {
         roughness: 0.88,
         clearcoat: 0,

@@ -5,33 +5,33 @@
  */
 export const PALETTE = {
   /** Warm near-white mint shell. */
-  body: "#d9efc3",
+  body: "#e8fad3",
   /** Deep green face insert from the mascot reference. */
-  plate: "#237a43",
+  plate: "#28794a",
   /** Dark ambient-occlusion seam just inside the shell opening. */
   plateShadow: "#205831",
   /** Soft green articulated pixel cushions. */
-  tile: "#6fab72",
+  tile: "#78ba7b",
   /** Character-only appendages stay secondary to the five logo pieces. */
-  limb: "#348d4d",
-  foot: "#2e8347",
+  limb: "#369555",
+  foot: "#328451",
   /** Forest ink with a soft reflection along the lower curve. */
-  eye: "#0b2821",
-  eyeGlow: "#3a7352",
-  /** Optional illustrated irises. */
-  eyeIris: "#70bd53",
+  eye: "#061e18",
+  eyeGlow: "#196b39",
+  /** The lower iris catches a soft green reflection. */
+  eyeIris: "#9fea74",
   eyeIrisEdge: "#1f7a3a",
   eyePupil: "#0b1d11",
   eyeHighlight: "#fbf9e9",
-  /** Small reflected glint near the bottom of the eye. */
-  eyeHighlightSoft: "#c6f2cc",
+  /** Small secondary glint beside the pupil. */
+  eyeHighlightSoft: "#f3ffe4",
   /** Closed-eye arcs (blink / happy / sleepy) and (optional) eyebrows. */
-  eyeLid: "#07291c",
-  brow: "#0c3724",
+  eyeLid: "#042219",
+  brow: "#092b20",
   /** Legacy blush colour, retained for material API compatibility. */
   cheek: "#efb795",
   mouthInner: "#172623",
-  mouthLine: "#092e20",
+  mouthLine: "#052519",
   tongue: "#ff9883",
   /** Decoration strokes (zZ, bubbles, waves, sparks). */
   accent: "#5a9d58",

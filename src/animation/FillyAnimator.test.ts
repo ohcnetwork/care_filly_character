@@ -281,6 +281,21 @@ describe("FillyAnimator — pointer & hints", () => {
     expect(pressed.pose.bodyScaleX - base.pose.bodyScaleX).toBeCloseTo(0.04, 1);
   });
 
+  it("waves once per idle pointer entry and yields to the next state", () => {
+    const a = new FillyAnimator({ autoBlink: false });
+    a.setInteractionHint("hover");
+    expect(advance(a, 0.45).armL).toBeGreaterThan(1.4);
+    expect(a.pose.mouthOpen).toBeGreaterThan(0.3);
+    a.setInteractionHint("hover");
+    expect(advance(a, 1.4).armL).toBeCloseTo(STATE_TARGETS.idle.armL, 2);
+    a.setInteractionHint("none");
+    a.setInteractionHint("hover");
+    expect(advance(a, 0.45).armL).toBeGreaterThan(1.4);
+    a.setState("listening");
+    expect(advance(a, 0.8).armL).toBeCloseTo(STATE_TARGETS.listening.armL, 2);
+    expect(a.pose.mouthOpen).toBeCloseTo(0, 2);
+  });
+
   it("leans in and smiles on idle hover, then settles back without affecting speech", () => {
     const a = new FillyAnimator({ autoBlink: false });
     const idle = STATE_TARGETS.idle;
