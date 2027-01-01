@@ -314,6 +314,13 @@ export class FillyAnimator {
       target.earL += 0.1;
       target.earR += 0.1;
       target.cheek += 0.1;
+      // Meet the pointer with a curious tilt and a wider smile.
+      if (this._state === "idle") {
+        target.bodyRoll -= 0.06;
+        target.eyeScale += 0.06;
+        target.mouthWide += 0.12;
+        target.mouthSmile = 1;
+      }
     } else if (this.hint === "pressed") {
       target.bodyScaleY -= 0.06;
       target.bodyScaleX += 0.04;

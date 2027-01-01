@@ -32,14 +32,14 @@ export const ARM_TILT = 0.18;
 export const HAND_CHIN = { x: -0.1, y: -0.35, z: 0.91 } as const;
 /** Sleepy hand rests against the outer cheek, above the thinking chin pose. */
 export const HAND_CHEEK = { x: -0.45, y: -0.05, z: 0.82 } as const;
-export const HAND_SCALE = { x: 0.125, y: 0.175, z: 0.14 } as const;
+export const HAND_SCALE = { x: 0.138, y: 0.163, z: 0.14 } as const;
 /** Feet: small, diagonally placed ovals tucked into the lower shell. */
 export const FOOT = {
-  x: 0.45,
+  x: 0.415,
   y: -0.732,
   z: 0.40,
-  sx: 0.18,
-  sy: 0.135,
+  sx: 0.19,
+  sy: 0.145,
   sz: 0.225,
   tilt: 0.34,
 } as const;

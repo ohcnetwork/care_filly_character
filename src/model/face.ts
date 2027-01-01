@@ -35,24 +35,24 @@ const smoothstep = (e0: number, e1: number, x: number): number => {
 
 // ── eyes ────────────────────────────────────────────────────────────────────
 
-/** Eye layout, measured against the supplied character sheet. */
+/** Leave space for a full speaking smile even with a sideways glance. */
 export const EYE = {
-  x: 0.265,
-  y: 0.12,
-  z: plateZ(0.265, 0.12) + 0.004,
-  radiusX: 0.125,
-  radiusY: 0.15,
+  x: 0.284,
+  y: 0.085,
+  z: plateZ(0.284, 0.085) + 0.004,
+  radiusX: 0.145,
+  radiusY: 0.163,
   /** Almost-flat colour patches sit just above the face surface. */
   radiusZ: 0.006,
-  lookX: 0.012,
-  lookY: 0.011,
+  lookX: 0.019,
+  lookY: 0.016,
   lookYaw: 0.018,
   lookPitch: 0.016,
   hideBelow: 0.08,
   showBrows: true,
   browTilt: 0.3,
-  browY: 0.23,
-  browLift: 0.14,
+  browY: 0.244,
+  browLift: 0.05,
 } as const;
 
 const IRIS_CANVAS = { w: 512, h: 256 } as const;
@@ -119,6 +119,7 @@ export function ensureEyeTexture(
   const texture = createEyeTexture();
   if (!texture) return null;
   materials.eye.map = texture;
+  materials.eye.vertexColors = false;
   materials.eye.color.set("#ffffff");
   materials.eye.needsUpdate = true;
   return texture;
@@ -139,7 +140,18 @@ export interface EyeRig {
   side: -1 | 1;
 }
 
-/** Build soft ink beans with one generous drawn highlight. */
+function placeHighlights(
+  [big, lower, pin, soft]: EyeRig["highlights"],
+  x: number,
+  y: number,
+): void {
+  big.position.set(-0.041 + x, 0.059 + y, 0.012);
+  lower.position.set(0.051 + x, -0.054 + y, 0.012);
+  pin.position.set(0.031 + x, 0.025 + y, 0.013);
+  soft.position.set(-0.022 + x, -0.12 + y, 0.011);
+}
+
+/** Two catchlights stay tucked inside each rounded eye as it moves. */
 export function buildEye(side: -1 | 1, materials: FillyMaterials): EyeRig {
   const group = new THREE.Group();
   group.name = side < 0 ? "eyeL" : "eyeR";
@@ -154,14 +166,14 @@ export function buildEye(side: -1 | 1, materials: FillyMaterials): EyeRig {
 
   const outline = new THREE.Mesh(unit, materials.brow);
   outline.name = "eyeOutline";
-  outline.scale.set(0.144, 0.17, 0.004);
+  outline.scale.set(EYE.radiusX + 0.019, EYE.radiusY + 0.02, 0.004);
   outline.position.z = -0.001;
   outline.visible = illustrated;
   lid.add(outline);
 
   const sclera = new THREE.Mesh(unit, materials.eyeWhite);
   sclera.name = "sclera";
-  sclera.scale.set(0.139, 0.164, 0.004);
+  sclera.scale.set(EYE.radiusX + 0.014, EYE.radiusY + 0.014, 0.004);
   sclera.position.set(-0.001, 0, 0.003);
   sclera.visible = illustrated;
   lid.add(sclera);
@@ -169,43 +181,40 @@ export function buildEye(side: -1 | 1, materials: FillyMaterials): EyeRig {
   const ball = new THREE.Mesh(illustrated ? unit : getCartoonEyeGeometry(side), materials.eye);
   ball.name = "ball";
   ball.scale.set(EYE.radiusX, EYE.radiusY, EYE.radiusZ);
-  ball.position.set(0.009, 0, 0.005);
+  ball.position.set(illustrated ? 0.009 : 0, 0, 0.005);
   lid.add(ball);
 
   const big = new THREE.Mesh(patch, materials.eyeHighlight);
   big.name = "highlightBig";
-  big.scale.set(0.04, 0.045, 0.0008);
-  big.position.set(-0.041, 0.059, 0.012);
-  const lower = new THREE.Mesh(unit, materials.eyeHighlightSoft);
+  big.scale.set(0.047, 0.048, 0.0008);
+  const lower = new THREE.Mesh(patch, materials.eyeHighlightSoft);
   lower.name = "highlightLower";
-  lower.scale.set(0.024, 0.017, 0.0006);
-  lower.position.set(0.04, -0.088, 0.012);
-  lower.visible = illustrated;
+  lower.scale.set(0.019, 0.019, 0.0006);
   const pin = new THREE.Mesh(unit, materials.eyeHighlight);
   pin.name = "highlightPin";
   pin.scale.set(0.008, 0.008, 0.0005);
-  pin.position.set(0.031, 0.025, 0.013);
   pin.visible = illustrated;
   const soft = new THREE.Mesh(unit, materials.eyeHighlightSoft);
   soft.name = "highlightSoft";
   soft.scale.set(0.022, 0.013, 0.0006);
-  soft.position.set(-0.022, -0.12, 0.011);
   soft.visible = false;
-  lid.add(big, lower, pin, soft);
+  const highlights: EyeRig["highlights"] = [big, lower, pin, soft];
+  placeHighlights(highlights, 0, 0);
+  lid.add(...highlights);
 
   const arcMaterial = materials.eyeLid.clone();
   arcMaterial.transparent = true;
   arcMaterial.opacity = 0;
   const arc = new THREE.Mesh(getEyeArcGeometry(), arcMaterial);
   arc.name = "arc";
-  arc.position.set(0, -0.008, 0.005);
+  arc.position.set(0, 0.018, 0.005);
   arc.scale.z = 0.25;
   arc.visible = false;
   group.add(arc);
 
   const brow = new THREE.Mesh(getBrowGeometry(), materials.brow);
   brow.name = "brow";
-  brow.scale.set(0.95, 1, 0.8);
+  brow.scale.set(1.05, 1.05, 0.8);
   placeOnPlate(brow, side * EYE.x, EYE.y + EYE.browY, 0.013);
   // Preserve the eyebrow's surface placement when adding it under the eye.
   group.updateMatrixWorld(true);
@@ -215,7 +224,7 @@ export function buildEye(side: -1 | 1, materials: FillyMaterials): EyeRig {
   group.add(brow);
 
   return {
-    group, lid, sclera, ball, highlights: [big, lower, pin, soft],
+    group, lid, sclera, ball, highlights,
     arc, arcMaterial, brow, browBaseY: brow.position.y, side,
   };
 }
@@ -247,23 +256,18 @@ export function applyEyePose(
     EYE.radiusY * pupilScale,
     EYE.radiusZ,
   );
-  eye.ball.position.set(0.009 + pupilX, pupilY, 0.005);
+  eye.ball.position.set((eye.sclera.visible ? 0.009 : 0) + pupilX, pupilY, 0.005);
   eye.ball.rotation.set(-lookY * EYE.lookPitch, lookX * EYE.lookYaw, 0);
 
-  // A single drawn dot stays steady while the oval follows the gaze.
-  // Extra accents remain available for the optional illustrated style.
-  const [big, lower, pin, soft] = eye.highlights;
-  const gx = pupilX * whiteMix;
-  const gy = pupilY * whiteMix;
-  big.position.set(-0.041 + gx, 0.059 + gy, 0.012);
-  lower.position.set(0.04 + gx, -0.088 + gy, 0.012);
-  pin.position.set(0.031 + gx, 0.025 + gy, 0.013);
-  soft.position.set(-0.022 + gx, -0.12 + gy, 0.011);
+  // Keep the reflections still during normal gaze. Follow the pupil as
+  // it shrinks in the thinking pose, keeping the glints inside the rim.
+  placeHighlights(eye.highlights, pupilX * whiteMix, pupilY * whiteMix);
 
   let arcScale = clamp(arc, -1, 1);
   if (Math.abs(arcScale) < 0.15) arcScale = arcScale < 0 ? -0.15 : 0.15;
   eye.arc.scale.y = arcScale;
-  eye.arc.scale.x = 1 + 0.1 * Math.max(0, arcScale) * (1 - openness);
+  // Give downward-curving sleepy lids clearance above the tucked hand.
+  eye.arc.position.y = 0.018 + 0.02 * Math.max(0, -arcScale);
   const arcOpacity = 1 - smoothstep(0.05, 0.25, openness);
   eye.arcMaterial.opacity = arcOpacity;
   eye.arc.visible = arcOpacity > 0.01;
@@ -326,6 +330,8 @@ export function buildCheek(
 }
 
 // ── mouth ───────────────────────────────────────────────────────────────────
+
+const CLOSED_MOUTH_SCALE = 0.82;
 
 /** Canvas size for the mouth decal. */
 export const MOUTH_CANVAS = { w: 256, h: 208 } as const;
@@ -430,8 +436,8 @@ export class MouthDecal {
     this.mesh.name = "mouth";
     this.mesh.renderOrder = 1;
     // The sheet's mouth is compact and sits at the bar/stem junction.
-    placeOnPlate(this.mesh, 0, 0.015, 0.019);
-    this.mesh.scale.setScalar(0.7);
+    placeOnPlate(this.mesh, 0, -0.027, 0.019);
+    this.mesh.scale.setScalar(CLOSED_MOUTH_SCALE);
     // Without a DOM there is nothing to paint: hide the bare plane.
     this.mesh.visible = this.surface !== null;
   }
@@ -440,7 +446,7 @@ export class MouthDecal {
   update(open: number, wide: number, smile: number, round: number): void {
     // Closed smiles are tiny; open vowel and surprised mouths need enough
     // area to read at the small sizes used by the assistant UI.
-    this.mesh.scale.setScalar(0.7 + 0.3 * smoothstep(0, 0.4, open));
+    this.mesh.scale.setScalar(THREE.MathUtils.lerp(CLOSED_MOUTH_SCALE, 1, smoothstep(0, 0.4, open)));
     const p = this.params;
     p.open = open;
     p.wide = wide;

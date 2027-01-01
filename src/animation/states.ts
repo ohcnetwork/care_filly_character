@@ -15,11 +15,11 @@ import {
 /** Relaxed, closed smile from the character reference. */
 const IDLE: Readonly<FillyPose> = Object.freeze({
   ...DEFAULT_POSE,
-  bodyRoll: -0.018,
+  bodyRoll: -0.05,
   earL: 0.025,
-  earR: 0.065,
+  earR: 0.12,
   mouthOpen: 0,
-  mouthSmile: 0.9,
+  mouthSmile: 0.95,
 });
 
 const LISTENING: Readonly<FillyPose> = Object.freeze({
@@ -43,7 +43,7 @@ const TALKING: Readonly<FillyPose> = Object.freeze({
   ...DEFAULT_POSE,
   mouthOpen: 0,
   mouthSmile: 0.7,
-  mouthWide: 1,
+  mouthWide: 0.96,
   bodyYaw: 0.02,
   armR: 1.55,
   sparks: 0.5,

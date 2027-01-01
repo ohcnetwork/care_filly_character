@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { Brush, Evaluator, SUBTRACTION } from "three-bvh-csg";
+import { PALETTE } from "../core/palette";
 import type { FillyMaterialKey } from "./materials";
 import { CROWN, buildCrownHornGeometry, crownBaseY, crownSurfaceZ } from "./crown";
 import { SIDE_EAR, buildSideEarGeometry, buildSideEarCutoutShape } from "./sideEar";
@@ -556,16 +557,26 @@ export function getEyePatchGeometry(): THREE.CircleGeometry {
   return cached("eyePatch", () => new THREE.CircleGeometry(1, 64));
 }
 
-/** Gently curved ink beans, mirrored so both eyes lean toward the smile. */
-export function getCartoonEyeGeometry(side: -1 | 1): THREE.CircleGeometry {
+/** A soft crescent of green inside the ink rim, baked into each flat eye. */
+export function getCartoonEyeGeometry(side: -1 | 1): THREE.RingGeometry {
   return cached(`cartoonEye:${side}`, () => {
-    const geometry = getEyePatchGeometry().clone();
+    const geometry = new THREE.RingGeometry(0, 1, 64, 20);
     const positions = geometry.getAttribute("position");
+    const colors = new THREE.BufferAttribute(new Float32Array(positions.count * 3), 3);
+    const ink = new THREE.Color(PALETTE.eye);
+    const glow = new THREE.Color(PALETTE.eyeGlow);
+    const color = new THREE.Color();
     for (let i = 0; i < positions.count; i++) {
       const x = positions.getX(i);
       const y = positions.getY(i);
-      positions.setX(i, x * (1 - 0.10 * y) + side * 0.12 * (1 - y * y));
+      const rim = smooth01(0.72, 0.98, Math.hypot(x, y));
+      const light = smooth01(-0.05, 1, -y + 0.34 * x);
+      color.lerpColors(ink, glow, light * (1 - rim));
+      colors.setXYZ(i, color.r, color.g, color.b);
+      // Slightly fuller at the bottom, leaning in towards the smile.
+      positions.setX(i, x * (1 - 0.055 * y) + side * 0.055 * (1 - y * y));
     }
+    geometry.setAttribute("color", colors);
     geometry.computeBoundingSphere();
     return geometry;
   });
@@ -579,7 +590,7 @@ export function getEyeArcGeometry(): THREE.ShapeGeometry {
       new THREE.Vector2(0, 0.15),
       new THREE.Vector2(0.11, 0),
     );
-    const radius = 0.014;
+    const radius = 0.018;
     const shape = new THREE.Shape();
     for (let i = 0; i <= 32; i++) {
       const point = curve.getPoint(i / 32);

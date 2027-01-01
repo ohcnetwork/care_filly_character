@@ -19,7 +19,7 @@ export interface FillyMaterials {
   limb: THREE.MeshPhysicalMaterial;
   /** Slightly deeper material used by the planted feet. */
   foot: THREE.MeshPhysicalMaterial;
-  /** Flat cartoon ink; physical material overrides remain supported. */
+  /** Cartoon eye with baked shading; physical material overrides remain supported. */
   eye: THREE.MeshBasicMaterial | THREE.MeshPhysicalMaterial;
   /** Optional illustrated-eye rim; hidden for the default cartoon eyes. */
   eyeWhite: THREE.MeshPhysicalMaterial;
@@ -176,7 +176,7 @@ export function buildFillyMaterials(): FillyMaterials {
   body.emissive.set(PALETTE.body);
   body.emissiveIntensity = 0.015;
   const eye = new THREE.MeshBasicMaterial({
-    color: PALETTE.eye,
+    vertexColors: true,
     toneMapped: false,
     name: "filly-eye",
   });

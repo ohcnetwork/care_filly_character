@@ -60,6 +60,16 @@ describe("computeMouthShape", () => {
     expect(b.tongue.alpha).toBeGreaterThan(0.9);
   });
 
+  it("keeps the smile continuous as speech crosses the closed-mouth threshold", () => {
+    const rest = { wide: 1, smile: 0.9, round: 0 };
+    const closed = computeMouthShape({ ...rest, open: 0.039 });
+    const open = computeMouthShape({ ...rest, open: 0.041 });
+    expect(closed.closed).toBe(true);
+    expect(open.closed).toBe(false);
+    expect(open.T.y).toBeCloseTo(closed.T.y, 3);
+    expect(open.lineWidth).toBeCloseTo(closed.lineWidth, 3);
+  });
+
   it("wide scales the width linearly", () => {
     const a = computeMouthShape({ open: 0.4, wide: 1, smile: 0.5, round: 0 });
     const b = computeMouthShape({ open: 0.4, wide: 1.5, smile: 0.5, round: 0 });

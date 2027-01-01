@@ -281,6 +281,29 @@ describe("FillyAnimator — pointer & hints", () => {
     expect(pressed.pose.bodyScaleX - base.pose.bodyScaleX).toBeCloseTo(0.04, 1);
   });
 
+  it("leans in and smiles on idle hover, then settles back without affecting speech", () => {
+    const a = new FillyAnimator({ autoBlink: false });
+    const idle = STATE_TARGETS.idle;
+    a.setInteractionHint("hover");
+    const curious = advance(a, 0.6);
+    expect(curious.bodyRoll).toBeLessThan(idle.bodyRoll);
+    expect(curious.eyeScale).toBeGreaterThan(idle.eyeScale);
+    expect(curious.mouthWide).toBeGreaterThan(idle.mouthWide);
+
+    a.setInteractionHint("none");
+    const relaxed = advance(a, 0.8);
+    expect(relaxed.bodyRoll).toBeCloseTo(idle.bodyRoll, 3);
+    expect(relaxed.eyeScale).toBeCloseTo(idle.eyeScale, 3);
+    expect(relaxed.mouthWide).toBeCloseTo(idle.mouthWide, 3);
+
+    a.setState("talking");
+    a.setInteractionHint("hover");
+    a.setAudioLevel(1);
+    const talking = advance(a, 1);
+    expect(talking.eyeScale).toBeCloseTo(STATE_TARGETS.talking.eyeScale, 3);
+    expect(talking.mouthSmile).toBeCloseTo(STATE_TARGETS.talking.mouthSmile, 3);
+  });
+
   it("setAudioLevel sanitises input", () => {
     const a = new FillyAnimator({ seed: 1, autoBlink: false, initialState: "talking" });
     a.setAudioLevel(7);
